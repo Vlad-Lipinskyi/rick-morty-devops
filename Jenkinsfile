@@ -57,7 +57,7 @@ pipeline {
 
                         curl --silent --show-error --fail \
                           --cacert /tmp/kubernetes-ca.crt \
-                          --resolve devops-cluster-control-plane:6443:172.19.0.4 \
+                          --resolve devops-cluster-control-plane:6443:172.19.0.6 \
                           -X PATCH \
                           -H "Authorization: Bearer ${K8S_TOKEN}" \
                           -H "Content-Type: application/strategic-merge-patch+json" \
