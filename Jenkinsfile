@@ -55,15 +55,23 @@ pipeline {
                     sh '''
                         set +x
 
-                        curl --silent --show-error \
+                        echo "Checking Kubernetes authentication..."
+
+                        HTTP_STATUS=$(curl --silent --show-error \
                           --cacert /tmp/kubernetes-ca.crt \
-                          --resolve devops-cluster-control-plane:6443:172.19.0.6 \
-                          -X PATCH \
+                          -o /dev/null \
+                          -w '%{http_code}' \
                           -H "Authorization: Bearer ${K8S_TOKEN}" \
-                          -H "Content-Type: application/strategic-merge-patch+json" \
-                          --data '{"spec":{"template":{"spec":{"containers":[{"name":"rick-morty-app","image":"localhost:5001/rick-morty-app:2.0.0"}]}}}}' \
-                          -w '\\nHTTP_STATUS:%{http_code}\\n' \
-                          https://devops-cluster-control-plane:6443/apis/apps/v1/namespaces/default/deployments/rick-morty-app
+                          https://devops-cluster-control-plane:6443/version)
+
+                        echo "Authentication HTTP_STATUS: ${HTTP_STATUS}"
+
+                        if [ "$HTTP_STATUS" != "200" ]; then
+                            echo "Kubernetes authentication failed!"
+                            exit 1
+                        fi
+
+                        echo "Kubernetes authentication successful!"
                     '''
                 }
             }
@@ -71,8 +79,9 @@ pipeline {
 
         stage('Success') {
             steps {
-                echo 'Rick and Morty application deployed successfully!'
+                echo 'Kubernetes authentication test completed successfully!'
             }
         }
     }
 }
+git status
