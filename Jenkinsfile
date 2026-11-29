@@ -56,7 +56,7 @@ pipeline {
                         set +x
 
                         echo "Checking Kubernetes authentication..."
-                        echo "Token length: ${K8S_TOKEN.length()}"git add Jenkinsfile && git commit -m "Add Kubernetes token length diagnostic" && git push origin devops-infrastructure-2
+                        echo "Token length: $(printf '%s' "$K8S_TOKEN" | wc -c)"
 
                         HTTP_STATUS=$(curl --silent --show-error \
                           --cacert /tmp/kubernetes-ca.crt \
