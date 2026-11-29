@@ -54,25 +54,52 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
+                        set -e
 
-                        echo "Checking Kubernetes authentication..."
-                        echo "Token length: $(printf '%s' "$K8S_TOKEN" | wc -c)"
+                        export KUBECONFIG="$(mktemp)"
+                        trap 'rm -f "$KUBECONFIG"' EXIT
 
-                        HTTP_STATUS=$(curl --silent --show-error \
-                          --cacert /tmp/kubernetes-ca.crt \
-                          -o /dev/null \
-                          -w '%{http_code}' \
-                          -H "Authorization: Bearer ${K8S_TOKEN}" \
-                          https://devops-cluster-control-plane:6443/version)
+                        echo "Configuring Kubernetes connection..."
 
-                        echo "Authentication HTTP_STATUS: ${HTTP_STATUS}"
+                        kubectl config set-cluster kind-devops-cluster \
+                            --server=https://devops-cluster-control-plane:6443 \
+                            --certificate-authority=/tmp/kubernetes-ca.crt \
+                            --embed-certs=true
 
-                        if [ "$HTTP_STATUS" != "200" ]; then
-                            echo "Kubernetes authentication failed!"
-                            exit 1
-                        fi
+                        kubectl config set-credentials jenkins \
+                            --token="$K8S_TOKEN"
 
-                        echo "Kubernetes authentication successful!"
+                        kubectl config set-context jenkins-cd \
+                            --cluster=kind-devops-cluster \
+                            --user=jenkins \
+                            --namespace=default
+
+                        kubectl config use-context jenkins-cd
+
+                        echo "Checking Kubernetes permissions..."
+
+                        kubectl auth can-i patch deployment/rick-morty-app \
+                            -n default
+
+                        echo "Deploying application..."
+
+                        kubectl set image deployment/rick-morty-app \
+                            rick-morty-app=kind-registry:5000/rick-morty-app:2.0.0 \
+                            -n default
+
+                        echo "Waiting for deployment rollout..."
+
+                        kubectl rollout status deployment/rick-morty-app \
+                            -n default \
+                            --timeout=180s
+
+                        echo "Checking application pods..."
+
+                        kubectl get pods \
+                            -l app=rick-morty-app \
+                            -n default
+
+                        echo "Kubernetes deployment completed successfully!"
                     '''
                 }
             }
@@ -80,7 +107,7 @@ pipeline {
 
         stage('Success') {
             steps {
-                echo 'Kubernetes authentication test completed successfully!'
+                echo 'CI/CD Pipeline completed successfully!'
             }
         }
     }
