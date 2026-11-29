@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: rick-morty-app
-          image: localhost:5001/rick-morty-app:2.0.0
+          image: kind-registry:5000/rick-morty-app:2.0.0
           imagePullPolicy: Always
 
           ports:
