@@ -48,7 +48,7 @@ pipeline {
             steps {
                 withCredentials([
                     string(
-                        credentialsId: 'kubernetes-token-text',
+                        credentialsId: 'kubernetes-token-text-new',
                         variable: 'K8S_TOKEN'
                     )
                 ]) {
