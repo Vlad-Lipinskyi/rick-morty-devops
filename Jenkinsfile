@@ -44,9 +44,33 @@ pipeline {
             }
         }
 
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'kubernetes-token',
+                        variable: 'K8S_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        curl --silent --show-error --fail \
+                          --cacert /tmp/kubernetes-ca.crt \
+                          --resolve devops-cluster-control-plane:6443:172.19.0.4 \
+                          -X PATCH \
+                          -H "Authorization: Bearer ${K8S_TOKEN}" \
+                          -H "Content-Type: application/strategic-merge-patch+json" \
+                          --data '{"spec":{"template":{"spec":{"containers":[{"name":"rick-morty-app","image":"localhost:5001/rick-morty-app:2.0.0"}]}}}}' \
+                          https://devops-cluster-control-plane:6443/apis/apps/v1/namespaces/default/deployments/rick-morty-app
+                    '''
+                }
+            }
+        }
+
         stage('Success') {
             steps {
-                echo 'Rick and Morty application built and pushed successfully!'
+                echo 'Rick and Morty application deployed successfully!'
             }
         }
     }
